@@ -1046,6 +1046,10 @@ def test_is_missing_idempotency_key():
     assert BasePersistenceLayer.is_missing_idempotency_key((None, None))
     # GIVEN a dict of Nones THEN is_missing_idempotency_key is True
     assert BasePersistenceLayer.is_missing_idempotency_key({None: None})
+    # GIVEN a dict with non-None keys and all None values THEN is_missing_idempotency_key is True
+    assert BasePersistenceLayer.is_missing_idempotency_key({"user": None, "order": None})
+    # GIVEN a dict with a non-None value THEN is_missing_idempotency_key is False
+    assert BasePersistenceLayer.is_missing_idempotency_key({"user": "123", "order": None}) is False
 
     # GIVEN True THEN is_missing_idempotency_key is False
     assert BasePersistenceLayer.is_missing_idempotency_key(True) is False
@@ -1092,7 +1096,7 @@ def test_default_no_raise_on_missing_idempotency_key(
 @pytest.mark.parametrize(
     "idempotency_config",
     [
-        {"use_local_cache": False, "event_key_jmespath": "[body, x]"},
+        {"use_local_cache": False, "event_key_jmespath": "{user: user, order: order}"},
     ],
     indirect=True,
 )
@@ -1104,9 +1108,9 @@ def test_raise_on_no_idempotency_key(
     persistence_store.configure(idempotency_config)
     persistence_store.raise_on_no_idempotency_key = True
     assert persistence_store.use_local_cache is False
-    assert "body" in persistence_store.event_key_jmespath
+    assert "user" in persistence_store.event_key_jmespath
 
-    # WHEN getting the hashed idempotency key for an event with no `body` key
+    # WHEN getting the hashed idempotency key for an event with neither projected key
     with pytest.raises(IdempotencyKeyError) as excinfo:
         persistence_store._get_hashed_idempotency_key({})
 
